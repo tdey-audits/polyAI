@@ -160,6 +160,32 @@ class MyExchangeClient(TradingClient):
     # Implement other required methods...
 ```
 
+### Polymarket Integration
+
+The `trading_bot.polymarket_client.PolymarketClient` wraps the official
+[`py-clob-client`](https://github.com/Polymarket/py-clob-client) SDK and can be
+instantiated from environment variables:
+
+```python
+from trading_bot.polymarket_client import create_polymarket_client_from_env
+
+polymarket_client = create_polymarket_client_from_env()
+```
+
+Configure the following variables to enable the client:
+
+- `POLYMARKET_HOST` – CLOB base URL (default `https://clob.polymarket.com`)
+- `POLYMARKET_CHAIN_ID` – Chain ID (Polygon mainnet = `137`)
+- `POLYMARKET_PRIVATE_KEY` – Hex-encoded private key for signing orders
+- `POLYMARKET_API_KEY`, `POLYMARKET_API_SECRET`, `POLYMARKET_API_PASSPHRASE` – Optional Level 2 API credentials
+
+The wrapper offers helpers to:
+
+- Fetch normalized market data (order book, midpoint, spread, last price)
+- Retrieve USDC balances for the connected wallet
+- Submit validated buy/sell orders with structured execution reports
+- Handle network/SDK exceptions gracefully with detailed logging
+
 ### Custom Market Data
 
 Override `_fetch_market_data()` in `TradingBot` to fetch real market data:
