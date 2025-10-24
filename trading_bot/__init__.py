@@ -3,4 +3,5 @@
 __all__ = [
     "ai_agent",
     "trader",
+    "polymarket_client",
 ]
