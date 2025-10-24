@@ -1,214 +1,81 @@
-# AI Trading Bot
+# MVP Trading Agent
 
-An AI-powered trading bot that uses LLM providers (OpenAI/Anthropic) to make trading decisions with comprehensive risk management.
+A minimal Python trading agent template for experimenting with Polymarket's CLOB and large language models (LLMs). The goal of this scaffold is to provide a safe starting point with centralized configuration, logging, and clear extension points for real trading logic.
 
 ## Features
 
-### AI Decision Engine (`trading_bot/ai_agent.py`)
-- Gathers market context from various data sources
-- Crafts prompts for LLM providers
-- Supports OpenAI, Anthropic, and Mock (heuristic) mode
-- Parses structured trading decisions with:
-  - Action (buy/sell/hold)
-  - Size (quantity to trade)
-  - Price (target price or market order)
-  - Confidence level (0.0-1.0)
-  - Reasoning for the decision
-- **Mock Mode**: When no API key is provided, uses a simple heuristic strategy based on price momentum
+- Centralized configuration via `trading_agent.config` with `.env` loading
+- Structured logging to both stdout and an optional log file
+- Polymarket client wrapper ready for integration with [`py-clob-client`](https://github.com/Polymarket/py-clob-client)
+- Simple AI agent interface that supports OpenAI, Anthropic, or mock decisions
+- Risk checks for max position, notional per trade, daily loss, and trade rate limits
+- Dry-run mode enabled by default for safe experimentation
 
-### Risk Management (`trading_bot/trader.py`)
-- Enforces multiple safety limits:
-  - **Max Position**: Limits the maximum position size
-  - **Daily Loss Limit**: Stops trading if daily loss exceeds threshold
-  - **Balance Threshold**: Requires minimum balance to continue trading
-  - **Rate Limiting**: Maximum trades per hour
-  - **Manual Kill Switch**: Environment or file-based emergency stop mechanism
-- Logs all trading actions and decisions
-- Validates decisions before execution
+## Getting Started
 
-### Trading Loop (`main.py`)
-- Runs every 60 seconds (configurable)
-- Orchestrates the complete trading cycle:
-  1. Fetch market data
-  2. Request AI decision
-  3. Execute trade (if risk limits allow)
-  4. Handle errors gracefully
-  5. Respect stop conditions
-- Graceful shutdown on SIGINT/SIGTERM
-
-## Installation
+### 1. Set up a Python environment
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## Configuration
+### 2. Configure environment variables
 
-Configure the bot using environment variables:
-
-```bash
-# LLM Provider Configuration
-export LLM_PROVIDER=openai          # or 'anthropic'
-export LLM_API_KEY=your_api_key
-export LLM_MODEL=gpt-4              # optional, defaults per provider
-
-# Trading Configuration
-export TRADING_SYMBOL=BTC/USD
-
-# Risk Limits
-export MAX_POSITION=1.0             # Maximum position size
-export MAX_DAILY_LOSS=1000.0        # Maximum daily loss in dollars
-export MIN_BALANCE=1000.0           # Minimum balance required
-export MAX_TRADES_PER_HOUR=10       # Rate limit
-
-# Loop Configuration
-export LOOP_INTERVAL=60             # Seconds between iterations
-export MAX_ITERATIONS=0             # Max iterations (0 = infinite)
-
-# Kill Switch
-export TRADING_KILL_SWITCH=0        # Set to 1/true/on to halt trading
-export KILL_SWITCH_FILE=            # Path to file-based kill switch
-```
-
-### Mock Mode
-
-Run without an LLM API by omitting the `LLM_API_KEY` or setting `LLM_PROVIDER=mock`:
+Copy the example environment file and fill in the required secrets:
 
 ```bash
-export LLM_PROVIDER=mock
-python main.py
+cp .env.example .env
 ```
 
-In mock mode, the bot uses a simple momentum-based heuristic strategy instead of AI decisions.
+Edit `.env` and provide the following values:
 
+- **LLM credentials** – Provide `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` (or a generic `LLM_API_KEY`). Leave them empty to run in mock mode.
+- **Polymarket credentials** – `POLYMARKET_PRIVATE_KEY` is required for live trading. API key/secret/passphrase are optional depending on your access level.
+- **Trading limits** – Review `MAX_POSITION`, `MAX_NOTIONAL_PER_TRADE`, `MAX_DAILY_LOSS`, and `MAX_TRADES_PER_HOUR` to match your risk tolerance.
+- **Market selection** – Set `MARKET_ID` to the Polymarket market you intend to watch/trade.
+- **Safety toggles** – Keep `DRY_RUN=true` until you are confident in the strategy. Configure `TRADING_KILL_SWITCH` or `KILL_SWITCH_FILE` to provide emergency stop controls.
 
-## Usage
+The full list of variables is documented in `.env.example`.
+
+### 3. Run the agent
 
 ```bash
 python main.py
 ```
 
-The bot will:
-1. Initialize the AI agent with the configured provider
-2. Set up risk limits and trading client
-3. Enter the main trading loop
-4. Log all activities to `trading_bot.log` and console
+The scaffold runs a simple trading loop:
 
-## Architecture
+1. Load settings and initialize logging
+2. Fetch a market snapshot (real data when `py-clob-client` is configured, otherwise a stub payload)
+3. Request a decision from the AI agent (OpenAI, Anthropic, or mock heuristics)
+4. Apply safety checks and, if permitted, execute or simulate an order
+5. Sleep for the configured interval and repeat
 
-```
-┌─────────────────┐
-│   main.py       │
-│  Trading Loop   │
-└────────┬────────┘
-         │
-         ├──> Fetch Market Data
-         │
-         ├──> ┌──────────────────┐
-         │    │  ai_agent.py     │
-         │    │  AI Decision     │
-         │    │  Engine          │
-         │    └──────────────────┘
-         │         │
-         │         ├──> Gather Context
-         │         ├──> Craft Prompt
-         │         ├──> Call LLM
-         │         └──> Parse Decision
-         │
-         └──> ┌──────────────────┐
-              │  trader.py       │
-              │  Risk Manager    │
-              │  & Executor      │
-              └──────────────────┘
-                   │
-                   ├──> Check Kill Switch
-                   ├──> Check Rate Limit
-                   ├──> Check Position Limit
-                   ├──> Check Daily Loss
-                   ├──> Check Balance
-                   └──> Execute Trade
-```
+All activity is logged to the console and (optionally) `trading_agent.log` according to your `.env` settings.
 
-## Safety Features
+## Safety Guidelines
 
-1. **Kill Switch**: Manual emergency stop via callable function
-2. **Position Limits**: Prevents excessive exposure
-3. **Loss Limits**: Stops trading after reaching daily loss threshold
-4. **Rate Limiting**: Prevents overtrading
-5. **Balance Protection**: Maintains minimum account balance
-6. **Error Handling**: Continues operation after non-fatal errors
-7. **Graceful Shutdown**: Handles interrupts properly
+- **Always test in dry-run mode first.** Set `DRY_RUN=true` until you fully understand the behaviour of the agent and Polymarket's APIs.
+- **Use conservative limits.** The defaults in `.env.example` are intentionally small. Update them gradually as you gain confidence.
+- **Monitor logs.** Review the output to ensure decisions and executions align with expectations.
+- **Enable a kill switch.** Use either the `TRADING_KILL_SWITCH` environment flag or point `KILL_SWITCH_FILE` to a file whose contents can trigger an immediate stop.
+- **Handle secrets securely.** Never commit `.env` or private keys to source control.
 
-## Extending the Bot
+## Extending the Scaffold
 
-### Custom Trading Client
+- Replace the heuristic logic in `trading_agent.ai_agent.AIAgent._get_mock_decision` with your own strategy or connect to your preferred LLM provider.
+- Implement richer market data retrieval in `trading_agent.polymarket_client.PolymarketClient.fetch_market_snapshot` using the official Polymarket SDK.
+- Enhance risk management within `trading_agent.trader.Trader` to incorporate account balances, realized PnL, or custom risk models.
 
-Implement the `TradingClient` interface to connect to real exchanges:
+## Troubleshooting
 
-```python
-from trading_bot.trader import TradingClient
+- Missing dependencies? Ensure you installed the packages from `requirements.txt` inside your virtual environment.
+- py-clob-client errors? Verify that your Polymarket credentials are correct and that your IP has access to the API.
+- Logging not appearing? Confirm that `LOG_LEVEL` and `LOG_FILE` are set as expected in your `.env` file.
 
-class MyExchangeClient(TradingClient):
-    def get_position(self, symbol: str) -> float:
-        # Implement exchange API call
-        pass
-    
-    def get_daily_pnl(self) -> float:
-        # Calculate P&L
-        pass
-    
-    # Implement other required methods...
-```
+## Disclaimer
 
-### Polymarket Integration
-
-The `trading_bot.polymarket_client.PolymarketClient` wraps the official
-[`py-clob-client`](https://github.com/Polymarket/py-clob-client) SDK and can be
-instantiated from environment variables:
-
-```python
-from trading_bot.polymarket_client import create_polymarket_client_from_env
-
-polymarket_client = create_polymarket_client_from_env()
-```
-
-Configure the following variables to enable the client:
-
-- `POLYMARKET_HOST` – CLOB base URL (default `https://clob.polymarket.com`)
-- `POLYMARKET_CHAIN_ID` – Chain ID (Polygon mainnet = `137`)
-- `POLYMARKET_PRIVATE_KEY` – Hex-encoded private key for signing orders
-- `POLYMARKET_API_KEY`, `POLYMARKET_API_SECRET`, `POLYMARKET_API_PASSPHRASE` – Optional Level 2 API credentials
-
-The wrapper offers helpers to:
-
-- Fetch normalized market data (order book, midpoint, spread, last price)
-- Retrieve USDC balances for the connected wallet
-- Submit validated buy/sell orders with structured execution reports
-- Handle network/SDK exceptions gracefully with detailed logging
-
-### Custom Market Data
-
-Override `_fetch_market_data()` in `TradingBot` to fetch real market data:
-
-```python
-def _fetch_market_data(self) -> Dict[str, Any]:
-    # Fetch from exchange API
-    return {
-        "symbol": self.symbol,
-        "current_price": exchange.get_price(self.symbol),
-        "volume": exchange.get_volume(self.symbol),
-        # Add more data...
-    }
-```
-
-## Logging
-
-All activities are logged to:
-- Console (INFO level and above)
-- `trading_bot.log` file (all levels)
-
-Log format: `timestamp - logger_name - level - message`
-
-## License
-
-MIT
+This project is a starting point for experimentation. You are responsible for ensuring compliance with local regulations, exchange terms of service, and prudent risk management practices before deploying any automated trading strategy.
