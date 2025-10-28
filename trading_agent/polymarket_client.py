@@ -7,10 +7,12 @@ from typing import Any, Dict, Optional
 
 from .config import Settings, get_logger
 
+ClobClient: Any
 try:  # pragma: no cover - optional dependency at scaffold time
-    from py_clob_client.client import ClobClient  # type: ignore
+    from py_clob_client.client import ClobClient as _ClobClient
+    ClobClient = _ClobClient
 except Exception:  # pragma: no cover - fall back to stub when dependency missing
-    ClobClient = None  # type: ignore
+    ClobClient = None
 
 
 logger = get_logger(__name__)
@@ -36,7 +38,7 @@ class PolymarketClient:
         self._settings = settings
         self._client = self._build_client(settings)
 
-    def _build_client(self, settings: Settings) -> Optional[ClobClient]:  # type: ignore[valid-type]
+    def _build_client(self, settings: Settings) -> Any:
         if not settings.polymarket_private_key:
             logger.warning(
                 "POLYMARKET_PRIVATE_KEY not provided. Polymarket client will operate in read-only mode.",
@@ -68,7 +70,7 @@ class PolymarketClient:
 
         if self._client:
             try:  # pragma: no cover - depends on third-party client implementation
-                response = self._client.get_market(market_id)  # type: ignore[attr-defined]
+                response = self._client.get_market(market_id)
                 if isinstance(response, dict):
                     return response
             except AttributeError:

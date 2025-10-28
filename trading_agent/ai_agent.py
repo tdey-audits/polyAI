@@ -125,9 +125,10 @@ class AIAgent:
                 ],
             )
 
-            content = response.content[0].text if response.content else None
+            content_block = response.content[0] if response.content else None
+            content = getattr(content_block, "text", None)
             if content:
-                return self._parse_decision(content)
+                return self._parse_decision(str(content))
             else:
                 logger.warning("Anthropic returned empty response; falling back to hold.")
                 return TradingDecision(

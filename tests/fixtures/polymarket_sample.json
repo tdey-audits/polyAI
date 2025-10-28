@@ -1,0 +1,10 @@
+{
+    "id": "POLYMARKET-EXAMPLE",
+    "question": "Will BTC trade above 50k by 2024-12-31?",
+    "lastPrice": 0.45,
+    "bestBid": 0.44,
+    "bestAsk": 0.46,
+    "volume24h": 12345.67,
+    "liquidity": 500000,
+    "timestamp": "2024-10-10T12:34:56Z"
+}

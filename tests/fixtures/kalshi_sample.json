@@ -1,0 +1,10 @@
+{
+    "id": "KALSHI-EXAMPLE",
+    "title": "Will the Fed raise rates in December 2024?",
+    "ticker": "FED-DEC24-RAISE",
+    "yes_price": 65,
+    "no_price": 35,
+    "volume": 98765,
+    "open_interest": 50000,
+    "last_updated": "2024-10-10T12:00:00Z"
+}

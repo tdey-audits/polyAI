@@ -4,7 +4,7 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Callable
+from typing import Callable, Optional
 
 from dotenv import load_dotenv
 
@@ -12,29 +12,29 @@ from dotenv import load_dotenv
 @dataclass
 class Settings:
     """Trading agent configuration settings."""
-    
+
     # LLM Configuration
     llm_provider: str = "openai"
     llm_api_key: str = ""
     openai_api_key: str = ""
     anthropic_api_key: str = ""
     llm_model: Optional[str] = None
-    
+
     # Trading Configuration
     market_id: str = "BTC-USD"
     dry_run: bool = True
-    
+
     # Risk Limits
     max_position: float = 1.0
     max_notional_per_trade: float = 100.0
     max_daily_loss: float = 1000.0
     min_balance: float = 1000.0
     max_trades_per_hour: int = 10
-    
+
     # Loop Configuration
     loop_interval: int = 60
     max_iterations: Optional[int] = None
-    
+
     # Polymarket Configuration
     polymarket_host: str = "https://clob.polymarket.com"
     polymarket_chain_id: int = 137
@@ -42,11 +42,11 @@ class Settings:
     polymarket_api_key: str = ""
     polymarket_api_secret: str = ""
     polymarket_api_passphrase: str = ""
-    
+
     # Kill Switch Configuration
     kill_switch_file: Optional[str] = None
     trading_kill_switch: bool = False
-    
+
     # Logging Configuration
     log_level: str = "INFO"
     log_file: str = "trading_agent.log"
@@ -55,7 +55,7 @@ class Settings:
 def load_settings() -> Settings:
     """Load settings from environment variables."""
     load_dotenv()
-    
+
     provider_env = (os.getenv("LLM_PROVIDER") or "").strip().lower()
     generic_key = os.getenv("LLM_API_KEY", "")
     openai_key = os.getenv("OPENAI_API_KEY", "")
@@ -77,16 +77,16 @@ def load_settings() -> Settings:
         else:
             provider = "mock"
             api_key = ""
-    
+
     max_iterations_env = os.getenv("MAX_ITERATIONS")
     max_iterations = int(max_iterations_env) if max_iterations_env and max_iterations_env != "0" else None
-    
+
     kill_switch_env = os.getenv("TRADING_KILL_SWITCH", "").strip().lower()
     kill_switch = kill_switch_env in {"1", "true", "on"}
 
     dry_run_env = os.getenv("DRY_RUN", "true").strip().lower()
     dry_run = dry_run_env in {"true", "1", "yes", "on"}
-    
+
     return Settings(
         llm_provider=provider,
         llm_api_key=api_key,
@@ -118,7 +118,7 @@ def load_settings() -> Settings:
 def setup_logging(settings: Settings) -> None:
     """Configure centralized logging."""
     log_level = getattr(logging, settings.log_level.upper(), logging.INFO)
-    
+
     logging.basicConfig(
         level=log_level,
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -140,7 +140,7 @@ def create_kill_switch(settings: Settings) -> Callable[[], bool]:
     def kill_switch_check() -> bool:
         if settings.trading_kill_switch:
             return True
-        
+
         if settings.kill_switch_file:
             path = Path(settings.kill_switch_file)
             try:
@@ -152,7 +152,7 @@ def create_kill_switch(settings: Settings) -> Callable[[], bool]:
                 logger = get_logger(__name__)
                 logger.error("Failed to read kill switch file %s: %s", settings.kill_switch_file, exc)
                 return True
-        
+
         return False
-    
+
     return kill_switch_check
